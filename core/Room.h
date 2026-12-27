@@ -18,7 +18,7 @@ public: void prepare(double r){ fs=r; static const float D[2][4]={{4.77f,3.60f,1
   void set(float t,float to){ if(std::fabs(t-T)<.002f&&std::fabs(to-tone)<.002f)return; T+=(t-T)*.08f; tone+=(to-tone)*.08f; shape(); }
   void run(const float*x,float*y){ if(std::fabs(x[0])+std::fabs(x[1])>1e-6f)calm=0; if(calm>(int)fs){ y[0]=y[1]=0; return; }
     float q[2]; for(int c=0;c<2;c++){ pre[c].put(x[c]); float v=pre[c].get((float)(.017*fs)); hp[c]+=(v-hp[c])*(float)(2*PI*110/fs); v-=hp[c]; for(int i=0;i<4;i++){ float z=df[c][i].b[(df[c][i].w-(int)dl[c][i])&df[c][i].m],k=i<2?.7f:.6f,u=v-k*z; df[c][i].put(u); v=z+k*u; } q[c]=v*in; }
-    float v[N]; for(int i=0;i<N;i++){ ph[i]+=inc[i]; if(ph[i]>=1)ph[i]-=1; float w=ph[i]<.5f?ph[i]*4-1:3-ph[i]*4; w=w*(1.5f-.5f*w*w); float z=ln[i].get(len[i]-3-(float)(.0012*fs)*(1+w)); lp[i]+=(z-lp[i])*ka; lo[i]+=(lp[i]-lo[i])*kb; v[i]=(lp[i]-.22f*lo[i])*g[i]; }
+    float v[N]; for(int i=0;i<N;i++){ ph[i]+=inc[i]; if(ph[i]>=1)ph[i]-=1; float w=ph[i]<.5f?ph[i]*4-1:3-ph[i]*4; w=w*(1.5f-.5f*w*w); float z=ln[i].get(len[i]-3-(float)(.00022*fs)*(1+w)); lp[i]+=(z-lp[i])*ka; lo[i]+=(lp[i]-lo[i])*kb; v[i]=(lp[i]-.22f*lo[i])*g[i]; }
     float a=0,b=0; for(int i=0;i<N;i++){ float s=(i>>1)&1?-1.f:1.f; if(i&1)b+=s*v[i]; else a+=s*v[i]; }
     for(int h=1;h<N;h*=2)for(int i=0;i<N;i+=2*h)for(int j=i;j<i+h;j++){ float m=v[j],n=v[j+h]; v[j]=m+n; v[j+h]=m-n; }
     for(int i=0;i<N;i++)ln[i].put(v[i]*.25f+(i&1?q[1]:q[0])*((i>>2)&1?-1.f:1.f));

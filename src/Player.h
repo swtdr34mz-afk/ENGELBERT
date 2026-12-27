@@ -5,7 +5,7 @@
 #include "../core/Room.h"
 #include "Harp.h"
 namespace eb {
-struct Settings { float level = .72f, stage = .4f, hall = .20f, hallTime = 2.4f, hallTone = .34f; };
+struct Settings { float level = .60f, stage = .4f, hall = .20f, hallTime = 2.4f, hallTone = .34f; };
 class Player { Harp harp; core::Stage stage; core::Reverb hall; core::Guard guard; Settings s; double fs = 48000; float mx[3]{};
 public:
     Harp &strings() { return harp; }

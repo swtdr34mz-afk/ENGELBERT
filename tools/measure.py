@@ -62,22 +62,32 @@ def first(r, y): # the first moment. All regions count the same, the highs too: 
     from scipy.signal import lfilter
     m = r.shape[1]; t = np.arange(m); E = np.exp(SP[None] * t[:, None]); E *= RAMP(m)[:, None]; X = np.hstack([E.real, -E.imag]); w = whiten(y); A = lfilter(w, 1, X, axis=0); B = lfilter(w, 1, r.T, axis=0); u = .25 * np.sqrt((B ** 2).mean() / (r ** 2).mean()); A = np.vstack([A, X * u]); B = np.vstack([B, r.T * u])
     G = A.T @ A; a = np.linalg.solve(G + np.diag(np.diag(G) * 1.5e-2 + 1e-12), A.T @ B); q = len(SP); return a[:q] + 1j * a[q:]
-def one(a):
-    k, fs = a; h = load(fs['hard']); f0 = ground(h, k); P = poles(h, f0); P = P[P[:, 1] > .12 + np.maximum(0, P[:, 0] - 250) / 1100]
-    n = min(h.shape[1], int(5 * SR)); w = int(.014 * SR); m = int(.11 * SR); b = lambda u, v: 10 * np.log10((u ** 2).sum() / (v ** 2).sum())
+NB = np.geomspace(150, 13000, 13); NT = [0, .008, .025, .07, .18, .45, 1.1] # what is no resonance: finger, wood, air. Twelve bands, six moments
+def breath(r, tail): # its strength, without the hiss of the recording
+    from scipy.signal import butter, sosfiltfilt
+    out = np.zeros((12, 6))
+    for b in range(12):
+        sos = butter(2, NB[b:b + 2], 'bp', fs=SR, output='sos'); x = sosfiltfilt(sos, np.pad(r, ((0, 0), (400, 0))))[:, 400:]; z = sosfiltfilt(sos, tail); hiss = (z ** 2).mean()
+        for i in range(6):
+            u, v = int(NT[i] * SR), int(NT[i + 1] * SR); e = (x[:, u:v] ** 2).mean() if x.shape[1] >= v else 0; out[b, i] = np.sqrt(max(0, e - 1.2 * hiss))
+    return out
+def layer(h, k): # one pluck, taken apart
+    f0 = ground(h, k); P = poles(h, f0); P = P[P[:, 1] > .12 + np.maximum(0, P[:, 0] - 250) / 1100]; n = min(h.shape[1], int(5 * SR)); w = int(.014 * SR); m = int(.11 * SR)
     for left in (min(len(P), 420), KEEP): # the ones that matter to an ear stay, the others go, and what stays is weighed again
         p = (-P[:, 1] + 2j * np.pi * P[:, 0]) / SR; A = solve(p, h, w, n - w, 2e-4); e = (np.abs(A) ** 2).sum(1) * np.exp(-2 * P[:, 1] * .014) / (P[:, 1] + 2) * np.clip(P[:, 0] / 300, .25, 8) ** 1.3; o = np.sort(np.argsort(-e)[:left]); P = P[o]
-    p = (-P[:, 1] + 2j * np.pi * P[:, 0]) / SR; A = solve(p, h, w, n - w, 2e-4); r = h[:, :m] - sound(p, A, m) + sound(comp(p), A, m); S = first(r, h[:, :m]); rest = r - sound(SP, S, m) * RAMP(m); t1 = min(SR, h.shape[1]); full = h[:, m:t1] - sound(p, A, t1)[:, m:]
+    p = (-P[:, 1] + 2j * np.pi * P[:, 0]) / SR; A = solve(p, h, w, n - w, 2e-4); r = h[:, :m] - sound(p, A, m) + sound(comp(p), A, m); S = first(r, h[:, :m])
+    g = min(h.shape[1], int(1.15 * SR)); rest = h[:, :g] - sound(p, A, g) + sound(comp(p), A, g); q = int(.3 * SR); rest[:, :min(g, q)] -= (sound(SP, S, q) * RAMP(q))[:, :g]; b = lambda u, v: 10 * np.log10((u ** 2).sum() / (v ** 2).sum())
+    return dict(f0=f0, f=P[:, 0], loss=P[:, 1], A=A, S=S, N=breath(rest, h[:, -int(.35 * SR):]), left=(b(rest[:, :m], h[:, :m]), b(rest[:, m:], h[:, m:g])))
+def one(a):
+    k, fs = a; h = load(fs['hard']); r = dict(k=k, hard=layer(h, k)); f0 = r['hard']['f0']
     # a softer hand: how much each region loses, third of an octave by third (or partial by partial where they lie wider)
-    y = load(fs.get('soft', fs['hard'])); q = int(.75 * SR); edges = [f0 * (i - .5) for i in range(1, 9)]; 
+    y = load(fs.get('soft', fs['hard'])); q = int(.75 * SR); edges = [f0 * (i - .5) for i in range(1, 9)]
     while edges[-1] < 15000: edges.append(edges[-1] * 1.19)
     spec = lambda x: (np.abs(np.fft.rfft(x[:, :q], 2 ** 16)) ** 2).sum(0); fr = np.fft.rfftfreq(2 ** 16, 1 / SR); H, Y = spec(h), spec(y); bg = lambda x: (np.abs(np.fft.rfft(x[:, -q // 2:], 2 ** 16)) ** 2).sum(0) * 2; nh, ny = bg(h), bg(y); g = []
     for u, v in zip(edges[:-1], edges[1:]):
         i = (fr >= u) & (fr < v); eh, ey = H[i].sum(), Y[i].sum(); ok = ey > 3 * ny[i].sum() and eh > 3 * nh[i].sum(); g.append((np.sqrt(u * v), 10 * np.log10(ey / eh) if ok else np.nan))
-    B = [40, 120, 300, 700, 1500, 3000, 6000, 12000]; fr = np.fft.rfftfreq(16384, 1 / SR); lv = lambda x: np.array([10 * np.log10((np.abs(np.fft.rfft(x, 16384)) ** 2)[:, (fr >= u) & (fr < v)].sum() + 1e-12) for u, v in zip(B, B[1:])])
-    fade = np.r_[np.ones(m - 1500), np.cos(np.linspace(0, np.pi / 2, 1500)) ** 2]; print('  colour of the start against the recording', *np.round(lv((h[:, :m] - rest) * fade) - lv(h[:, :m] * fade), 1), end=' ')
-    print(k, f'{f0:.2f} Hz', len(p), 'left over (dB) start %.1f tone %.1f' % (b(rest, h[:, :m]), b(full, h[:, m:t1])), 'soft', ' '.join('%.0f' % v for _, v in g[:14]), flush=True)
-    return dict(k=k, f0=f0, f=P[:, 0], loss=P[:, 1], A=A, S=S, soft=np.array(g), has='soft' in fs)
+    r['colour'] = np.array(g); r['has'] = 'soft' in fs; quiet = 10 * np.log10((y[:, -int(.35 * SR):] ** 2).mean() / (y[:, :q] ** 2).mean()); r['soft'] = layer(y, k) if r['has'] and quiet < -34 else None # a second real pluck, where the tape is quiet enough
+    print(k, f'{f0:.2f} Hz', *(f"{n}: {len(r[n]['f'])} left start %.1f tone %.1f" % r[n]['left'] if r[n] else 'no second pluck (%.0f dB)' % quiet for n in ('hard', 'soft')), flush=True); return r
 if __name__ == '__main__':
     F = files(sys.argv[1])
     with Pool(2) as q: R = q.map(one, sorted(F.items()), 1)
