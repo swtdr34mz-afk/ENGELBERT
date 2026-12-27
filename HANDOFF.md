@@ -1,10 +1,9 @@
 # HANDOFF - ENGELBERT (harp, all calculated, marble angel on the panel)
 
 ## State (27.12.2026)
-- Sound: listening example 2 went through without objections, INIT is that sound. Panel draft approved ("perfekt"), then only asked for a sharper angel: done (`tools/design/larger.py`, `tidy.py`).
-- The plugin is built, first test version for Windows is out as a PR (labels `test`, `hold`). Test 2 has the new hands, waiting for his okay.
-- Verdict on test 1: the sound is approved ("klingt perfekt"). Only the hands looked bad: done anew for test 2 (`tools/design/hands.py`, `hands2.py`).
-- Not released, nothing on the homepage yet.
+- Released as 1.0 by its own chain: the pull request merges when Windows, Mac and Linux are green, `auto-release` makes 1.0, the homepage's postman then puts up card, manual and Discord post by itself.
+- Approved: sound ("klingt perfekt"), angel, the two new hands ("gut raus").
+- The independent check (27.12.) found and this release has fixed: ? and cup off centre, LIFE 0 still took turns between two plucks, WHITE KEYS lit without a scale, the wheel over ALL TWELVE turned something unseen, the way back from a broken number asked for memory. Kept on purpose: the welcome card looks the same in every plugin, a preset change opens no automation gesture (as everywhere).
 
 ## Decisions
 - The owner's own picture is the panel, not rebuilt. He first sent a larger, newly drawn version and took it back: the FIRST picture counts. Only the two hands and the far forearm come from the second one, they are drawn better there: four fingers on the near hand, all five on the far one (his words). Strings dead straight, knobs left, harp and tablet right.
@@ -26,7 +25,7 @@
 - All Sound Off has to win over RING 100 (`Note::hush`).
 
 ## Tests
-- `cmake -B build-tools -G Ninja -DEB_TOOLS=ON -DEB_FORMATS=VST3`, target `eb_test`, `xvfb-run -a .../eb_test DIR` (all) or `DIR panel` (pictures only); `paint_bench` for the drawing time.
+- `cmake -B build-tools -G Ninja -DEB_TOOLS=ON -DEB_FORMATS=VST3`, target `eb_test`, `xvfb-run -a .../eb_test DIR` (all) or `DIR panel` (pictures only); `paint_bench` for the drawing time. The standard's checks: `-DSWTD_STANDARD=ON`, target `StandardTest`; delete `~/.config/ENGELBERT` first, a remembered window size turns them red.
 
 ## Next
-- The owner's verdict, then the independent check (skill), labels off, release 1.0 with homepage card, manual, Discord.
+- Nothing open. Never tried here: a real FL Studio or Cubase session, the drawing time on Windows (Linux: 5 ms a picture at 1500 px).

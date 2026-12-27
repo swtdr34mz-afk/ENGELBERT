@@ -14,6 +14,8 @@ public:
     void choose(int w) { which = w; } int chosen() const { return which; } // what still rings on the other harp rings on
     void prepare(double rate, const Voicing &v, const Settings &q) { fs = rate; s = q; for (int i = 0; i < 2; i++) harp[i].prepare(rate, v, i); stage.prepare(rate, 12, 18, 8); hall.prepare(rate); guard.prepare(rate); tape.prepare((float)rate); tape.set(q.tape); tape.amt = tape.to; tape.tune();
         mx[0] = s.level; mx[1] = s.stage; mx[2] = s.hall; mx[3] = s.warm; lo[0] = lo[1] = hi[0] = hi[1] = 0; for (int i = 0; i < 400; i++) hall.set(s.hallTime, s.hallTone); }
+    // silence at once, without asking for memory
+    void still() { for (auto &h : harp) h.still(); stage.still(); hall.reset(); guard.reset(); tape.prepare((float)fs); tape.set(s.tape); tape.amt = tape.to; tape.tune(); lo[0] = lo[1] = hi[0] = hi[1] = 0; mx[0] = s.level; mx[1] = s.stage; mx[2] = s.hall; mx[3] = s.warm; }
     void voice(const Voicing &v) { for (auto &h : harp) h.setVoicing(v); }
     void set(const Settings &q) { s = q; hall.set(q.hallTime, q.hallTone); tape.set(q.tape); }
     void render(float *L, float *R, int n) { while (n > 0) { const int k = std::min(n, 256); part(L, R, k); L += k; R += k; n -= k; } }

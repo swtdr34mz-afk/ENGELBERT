@@ -122,7 +122,7 @@ void Control::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDet
 
 Bead::Bead(Panel &p, int i, int pr, int w) : index(i), param(pr), panel(p) { setBounds((int)BEAD_X[i] - 22, (int)HEAD_Y - 20, w, 40); setMouseCursor(juce::MouseCursor::PointingHandCursor); setTitle(DEF[pr].name); }
 void Bead::step(float dt) { if (lamp.towards(on() ? 1.0f : 0.0f, dt, 16, 12)) repaint(); }
-bool Bead::on() const { return panel.proc.value(param) > .5f; }
+bool Bead::on() const { return panel.proc.value(param) > .5f && (param != WHITE || panel.proc.value(SCALE) > .5f); }      /* (white keys need a scale: without one that lamp stays dark) */
 void Bead::paint(juce::Graphics &g)
 {
     { juce::Graphics::ScopedSaveState k(g); g.addTransform(juce::AffineTransform::translation((float)-getX(), (float)-getY())); lamp.draw(g, lamp.shown); }
@@ -132,7 +132,8 @@ void Bead::paint(juce::Graphics &g)
 void Bead::mouseDown(const juce::MouseEvent &e)
 {
     auto *p = panel.proc.param(param); if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, p); return; }
-    swtd::gestureTouch(this, p); p->setValueNotifyingHost(on() ? 0.0f : 1.0f); panel.say(juce::String(DEF[param].name) + "   " + shownAs(param, panel.proc.value(param)));
+    const float to = on() ? 0.0f : 1.0f; if (param == WHITE && to > 0 && panel.proc.value(SCALE) < .5f) panel.choose(SCALE, 1);
+    if (std::abs(p->getValue() - to) > 1e-6f) { swtd::gestureTouch(this, p); p->setValueNotifyingHost(to); } panel.say(juce::String(DEF[param].name) + "   " + shownAs(param, panel.proc.value(param)));
 }
 
 /* ---- the tablet's words */
@@ -163,7 +164,7 @@ void Pedals::paint(juce::Graphics &g)
         int l = 0, best = 9; for (int i = 0; i < 7; i++) if (pedals::pc(i, s[(size_t)i]) == root) if (const int c = s[(size_t)i] == 0 ? 0 : s[(size_t)i] < 0 ? 1 : 2; c < best) { best = c; l = i; }      /* the root as this scale writes it */
         const juce::String a(juce::String::charToString((juce::juce_wchar)pedals::LETTER[l])), b(pedals::NAME[kind]); const int acc = s[(size_t)l]; float h = 20; auto w1 = panel.wide(a, h, .08f), w2 = panel.wide(b, h, .08f); float gap = acc ? 23.f : 11.f, all = w1 + gap + w2; if (all > 178) { h *= 178 / all; w1 *= 178 / all; w2 *= 178 / all; gap *= 178 / all; all = 178; }
         const float x = TABLET_X - all * .5f; panel.hotText(g, a, { x + w1 * .5f, TITLE_Y }, h, .08f, 1); if (acc) panel.sign(g, { x + w1 + gap * .40f, TITLE_Y }, acc, h * .055f, true); panel.hotText(g, b, { x + w1 + gap + w2 * .5f, TITLE_Y }, h, .08f, 1); split = x + w1 + gap * .8f; }
-    for (int i = 0; i < 7; i++) { const auto c = place(i); g.setColour((on ? GOLD : PALE).withMultipliedAlpha(hover == i ? 1.f : .92f).brighter(hover == i ? .35f : 0.f)); panel.write(g, juce::String::charToString((juce::juce_wchar)pedals::LETTER[i]), c.translated(-9, 0), 17, 0); if (on) panel.sign(g, c.translated(9, 0), s[(size_t)i], .92f, s[(size_t)i] != 0); }
+    for (int i = 0; i < 7; i++) { const auto c = place(i); g.setColour((on ? GOLD : PALE.interpolatedWith(GOLD, .55f)).withMultipliedAlpha(hover == i ? 1.f : .92f).brighter(hover == i ? .35f : 0.f)); panel.write(g, juce::String::charToString((juce::juce_wchar)pedals::LETTER[i]), c.translated(-9, 0), 17, 0); if (on) panel.sign(g, c.translated(9, 0), s[(size_t)i], .92f, s[(size_t)i] != 0); }
 }
 void Pedals::push(int l, int by)
 {
@@ -185,7 +186,8 @@ void Pedals::mouseDown(const juce::MouseEvent &e)
 void Pedals::mouseWheelMove(const juce::MouseEvent &e, const juce::MouseWheelDetails &w)
 {
     const int h = who(e.getPosition()); if (h == NOBODY) return; const int s = swtd::wheelSteps(this, w); if (s == 0) return;
-    if (h < 7) { push(h, s > 0 ? 1 : -1); return; } const int pr = h == KEY ? ROOT : KIND, n = pr == KIND ? pedals::NKINDS : 12; panel.choose(pr, ((panel.proc.whole(pr) + (s > 0 ? 1 : -1)) % n + n) % n);
+    if (h < 7) { push(h, s > 0 ? 1 : -1); return; } if (panel.proc.value(SCALE) < .5f) { panel.choose(SCALE, 1); return; }      /* (the first notch brings the scale back, the next ones turn it) */
+    const int pr = h == KEY ? ROOT : KIND, n = pr == KIND ? pedals::NKINDS : 12; panel.choose(pr, ((panel.proc.whole(pr) + (s > 0 ? 1 : -1)) % n + n) % n);
 }
 
 /* ---- the strings that sound: a spindle of light, widest in the middle, behind her near hand; three widths, one goes over into the next */
@@ -237,7 +239,7 @@ Panel::Panel(EngelbertProcessor &p) : proc(p), strings(*this), pedals(*this)
     for (int i = 0; i < 12; i++) { auto *c = controls.add(new Control(*this, i, KNOB[i])); c->setBounds((int)KNOB_X[i] - Control::SIDE / 2, (int)KNOB_Y[i] - Control::SIDE / 2, Control::SIDE, Control::SIDE); addAndMakeVisible(c); }
     static const int of[13] = { HARP, HARP, OCT, OCT, OCT, SAG, SAG, SAG, SAG, TAPE, TAPE, TAPE, TAPE }, nr[13] = { 0, 1, 0, 1, 2, 0, 1, 2, 3, 0, 1, 2, 3 }; for (int i = 0; i < 13; i++) addAndMakeVisible(words.add(new Word(*this, i, of[i], nr[i])));
     pedals.setBounds(1276, 430, 196, 104); addAndMakeVisible(pedals);
-    help.withZoom().withManual(kManual, "ENGELBERT"); help.setBounds(302, 33, 28, 28); addAndMakeVisible(help); kofi.setBounds(340, 33, 28, 28); addAndMakeVisible(kofi);
+    help.withZoom().withManual(kManual, "ENGELBERT"); help.setBounds(311, 33, 28, 28); addAndMakeVisible(help); kofi.setBounds(349, 33, 28, 28); addAndMakeVisible(kofi);
     entry.setBounds(NAME.reduced(2, 5)); entry.setFont(font(18)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", GLOW.withAlpha(0.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff120d08)); entry.setColour(juce::TextEditor::outlineColourId, GLOW.withAlpha(0.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, GLOW); entry.setColour(juce::TextEditor::textColourId, HOT); entry.setColour(juce::TextEditor::highlightColourId, GLOW.withAlpha(0.35f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white);
     entry.onReturnKey = [this] { done(true); }; entry.onEscapeKey = [this] { done(false); }; addChildComponent(entry); entry.toFront(false);

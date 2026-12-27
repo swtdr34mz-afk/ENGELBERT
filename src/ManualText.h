@@ -12,7 +12,7 @@ static const swtd::ManLine kManual[] = {
     { 'H', "The pedals", "" },
     { 'P', "A real harp has seven strings in every octave and seven pedals. D C B stand on the left, E F G A on the right, and each one makes its strings flat, natural or sharp. The tablet shows them for every scale. Click one to move it: that makes your own scale, MY PEDALS.", "" },
     { 'R', "SCALE", "On: every key takes the nearest string of the scale. Off: all twelve tones." },
-    { 'R', "WHITE KEYS", "The white keys are the seven strings, the black ones are silent." },
+    { 'R', "WHITE KEYS", "The white keys are the seven strings, the black ones are silent. It switches SCALE on." },
     { 'H', "Two harps", "" },
     { 'R', "CONCERT", "The big one with the low strings." },
     { 'R', "CELTIC", "A small folk harp, thinner and more wooden." },

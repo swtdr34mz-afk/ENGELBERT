@@ -11,7 +11,7 @@ static const swtd::TipText kTips[] = {
     { "SAG", u8"How your hands fall on the strings: off, light, medium, heavy. Chords are rolled from below, single notes come a little late. It belongs to your playing, not to the sound." },
     { "TAPE", u8"Recorded on tape: warmer, darker, loud moments bend softly. Off, light, warm, dark. No hiss, no crackle." },
     { "SCALE", u8"On: only strings of the scale sound, every key takes the nearest one. The strings nobody plays answer in the scale too. Off: all twelve tones." },
-    { "WHITE KEYS", u8"With SCALE on: the white keys are the harp's strings, C D E F G A B, as the pedals tune them. The black keys are silent. Slide over them for a glissando." },
+    { "WHITE KEYS", u8"With SCALE on: the white keys are the harp's strings, C D E F G A B, as the pedals tune them. The black keys are silent. Slide over them for a glissando. It switches SCALE on." },
     { "MPE", u8"Bend and pressure for every finger on its own (bend range 48). Off: one bend of 2 for all." },
     { "FINGER", u8"Down: the flesh of the fingertip, round and soft. Up: almost the nail, bright and hard." },
     { "WARM", u8"In the middle nothing happens. Up: more belly, softer top. Down: lean and clear." },

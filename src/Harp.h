@@ -40,6 +40,7 @@ public:
     float want[B]{}; // power
     void prepare(double fs, const float *band) { for (int b = 0; b < B; b++) { const double lo = band[b], hi = std::min((double)band[b + 1], fs * .46), f = std::sqrt(lo * hi), w = 2 * PI * f / fs, q = f / (hi - lo) * .8, al = std::sin(w) / 2 / q; for (auto &c : p[b]) for (auto &z : c) { z = Pole(); z.b0 = (float)(al / (1 + al)); z.a1 = (float)(-2 * std::cos(w) / (1 + al)); z.a2 = (float)((1 - al) / (1 + al)); }
             double e = 0; const int n = 24000; for (int i = 0; i < n; i++) { const float y = p[b][0][1].run(p[b][0][0].run(white())); if (i > 4000) e += y * y; } even[b] = (float)(1 / std::sqrt(e / (n - 4001) + 1e-12)); for (auto &z : p[b][0]) z.x1 = z.x2 = z.y1 = z.y2 = 0; now[b] = 0; } }
+    void still() { for (int b = 0; b < B; b++) { for (auto &c : p[b]) for (auto &z : c) z.x1 = z.x2 = z.y1 = z.y2 = 0; now[b] = want[b] = 0; } }
     void run(float *L, float *R, int N) { float top = 0; for (int b = 0; b < B; b++) top = std::max(top, want[b]); if (top < 1e-13f) { if (++calm > 200) return; } else calm = 0;
         float a[BLK], c[BLK]; for (int j = 0; j < N; j++) { const float m = white() * .55f; a[j] = m + white() * .835f; c[j] = m + white() * .835f; } for (int b = 0; b < B; b++) { const float to = std::sqrt(want[b]) * even[b], d = (to - now[b]) / (float)N; if (to < 1e-7f && now[b] < 1e-7f) { now[b] = to; continue; } float g = now[b]; for (int j = 0; j < N; j++) { g += d; L[j] += g * p[b][0][1].run(p[b][0][0].run(a[j])); R[j] += g * p[b][1][1].run(p[b][1][0].run(c[j])); } now[b] = to; } }
 };
@@ -53,6 +54,9 @@ public:
     int only = -1; // for the tools: always this one of the two plucks
     void prepare(double rate, const Voicing &v = Voicing(), int which = CONCERT) { D = which == CELTIC ? &folk::DATA : &concert::DATA; trim = &TRIM[which]; fs = rate; vo = v; dice.s = 4711; breath.prepare(rate, D->band); toneE = haloE = 0; haloG = 1; std::fill(lv, lv + NK, 0.f); for (int i = 0; i < NK; i++) build(i); scale(0xFFF); }
     void setVoicing(const Voicing &v) { vo = v; }
+    // silence at once, whatever stands in the numbers (the way back from a broken one). No memory is asked for: the audio thread calls it
+    void still() { breath.still(); toneE = haloE = 0; haloG = 1; awake = false; calm = 0; std::fill(lv, lv + NK, 0.f);
+        for (int i = 0; i < NK; i++) { String &q = s[i]; for (Pluck &k : q.p) { k.m.clear(); k.at.stop(); k.rise.stop(); k.on = false; k.bent = true; k.age = 1; } if (!std::isfinite(q.tune)) q.tune = 0; q.open.clear(); q.open.bend(std::exp2(q.tune / 12) - 1); q.on = false; q.wait = 0; q.damp = q.dampTo = q.bend = q.bendTo = q.heard = q.away = q.level = q.c = 0; q.answer = 1; q.age = 9; } }
     // the pedals: which of the twelve notes have a string (bit 0 = C). Only those answer
     void scale(unsigned pcs) { for (int i = 0; i < NK; i++) s[i].tuned = pcs >> ((LO + i) % 12) & 1; }
     // semitones away from the equal tuning: at rest at once, a ringing string is pulled there (a pedal, a finger behind the string)
@@ -89,7 +93,7 @@ private:
     void go(int i) { awake = true; calm = 0; String &z = s[i]; const int m = LO + i; const float v = z.v, h = vo.human; z.damp = z.dampTo = 0; const float firm = std::pow(v, .8f); // 0 gentle .. 1 firm: the colour
         const float up = round(m); float c = 1 - firm * (1 - .45f * up) - .35f * vo.finger + .10f * h * (float)dice(); c = std::clamp(c, -.15f, 1.35f);
         // which of the two real plucks: rather the firm one for a firm hand, but seldom the same one again
-        int w = only; if (w < 0) w = .5f + .5f * (float)dice() < std::clamp(.15f + .7f * c + (z.last ? -.22f : .22f), .05f, .95f); z.last = w; Pluck &q = z.p[w]; const float base = D->take[q.take].gentle, d = c - base;
+        const float free = std::min(1.f, h); int w = only; if (w < 0) w = .5f + .5f * free * (float)dice() < std::clamp(.15f + .7f * c + free * (z.last ? -.22f : .22f), .05f, .95f); z.last = w; Pluck &q = z.p[w]; const float base = D->take[q.take].gentle, d = c - base;
         const float gain = std::pow(10.f, ((*trim)[w][i] + 34 * std::log10(.22f + .78f * v) * vo.dynamic + .8f * h * (float)dice()) / 20);
         // where the finger meets the string: a little higher or lower each time, so the partials lean differently; and each resonance takes its own share
         const float p1 = 3.14159f * (float)dice(), p2 = 3.14159f * (float)dice(), w1 = .7f + .3f * (float)dice(), w2 = 1.9f + .5f * (float)dice(), top = 1.2f * h * (float)dice();

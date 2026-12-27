@@ -123,7 +123,7 @@ void EngelbertProcessor::render(float *l, float *r, int n)
         if (untilControls <= 0) { controls(); whisper(32); untilControls = 32; }
         for (int i = 0; i < nDue; i++) if (due[i].at <= now) { const auto d = due[i]; const bool held = key[d.key].on && key[d.key].note == d.note; pluck(d.note, d.step, d.vel, d.ch, !held && note[d.note].holders <= 0); for (int j = i + 1; j < nDue; j++) due[j - 1] = due[j]; nDue--; i--; }
         const int k = juce::jmin(n, untilControls); player.render(l, r, k);
-        for (int i = 0; i < k; i++) if (!std::isfinite(l[i]) || !std::isfinite(r[i])) { std::fill(l, l + k, 0.f); std::fill(r, r + k, 0.f); player.prepare(getSampleRate(), voice, set); mask = 0; choose(); break; }
+        for (int i = 0; i < k; i++) if (!std::isfinite(l[i]) || !std::isfinite(r[i])) { std::fill(l, l + k, 0.f); std::fill(r, r + k, 0.f); player.still(); break; }
         l += k; r += k; n -= k; untilControls -= k; now += k; }
 }
 void EngelbertProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBuffer &midi)
