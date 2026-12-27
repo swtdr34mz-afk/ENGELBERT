@@ -1,7 +1,7 @@
 """every string alone, firm and gentle: loudness, colour, length, and whether the start clicks"""
-import subprocess, sys, numpy as np
+import os, subprocess, sys, numpy as np      # HARP=1: the celtic one
 K = list(range(24, 104)); 
-def play(v, take): open('/tmp/e.txt', 'w').write(''.join('%.4f 1 %d %g\n%.4f 3 0 1\n' % (i * 2 + .1, k, v, i * 2 + 1.9) for i, k in enumerate(K))); subprocess.run([sys.argv[1], str(len(K) * 2), '/tmp/e.txt', '/tmp/o.f32', 'raw=1', 'human=0', 'halo=0', 'take=%d' % take], capture_output=True); return np.fromfile('/tmp/o.f32', 'f4').reshape(-1, 2).T
+def play(v, take): open('/tmp/e.txt', 'w').write(''.join('%.4f 1 %d %g\n%.4f 3 0 1\n' % (i * 2 + .1, k, v, i * 2 + 1.9) for i, k in enumerate(K))); subprocess.run([sys.argv[1], str(len(K) * 2), '/tmp/e.txt', '/tmp/o.f32', 'raw=1', 'human=0', 'halo=0', 'harp=' + os.environ.get('HARP', '0'), 'take=%d' % take], capture_output=True); return np.fromfile('/tmp/o.f32', 'f4').reshape(-1, 2).T
 f = np.fft.rfftfreq(65536, 1 / 48000); W = f ** 2 / (f ** 2 + 90 ** 2) * (1 + f ** 2 / (f ** 2 + 1700 ** 2)); R = {}
 take = int(sys.argv[3]) if len(sys.argv) > 3 else 0
 for v in (1, .5, .2):

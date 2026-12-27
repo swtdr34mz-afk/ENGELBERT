@@ -7,10 +7,13 @@
 namespace core {
 struct Modes { // heard in one place
     int n = 0, nv = 0; // modes, vectors of four
-    std::vector<float> re, im, c, s, wr, wi, in, dmp; // state, turn per sample (with its decay), heard, driven, extra loss 1/s of a damper
-    void size(int count) { n = count; nv = (n + 3) / 4; const size_t z = (size_t)nv * 4; for (auto *v : { &re, &im, &c, &s, &wr, &wi, &in, &dmp }) v->assign(z, 0.f); }
+    std::vector<float> re, im, c, s, wr, wi, in, dmp, w, c0, s0; // state, turn per sample (with its decay), heard, driven, extra loss 1/s of a damper
+    void size(int count) { n = count; nv = (n + 3) / 4; const size_t z = (size_t)nv * 4; for (auto *v : { &re, &im, &c, &s, &wr, &wi, &in, &dmp, &w, &c0, &s0 }) v->assign(z, 0.f); }
     // f Hz, loss 1/s, how it is heard (complex: level and phase), how hard an impulse drives it
-    void set(int i, double fs, double f, double loss, cplx heard, double drive, double damper = 0) { const double r = std::exp(-loss / fs), w = 2 * PI * f / fs; const size_t k = (size_t)i; c[k] = (float)(r * std::cos(w)); s[k] = (float)(r * std::sin(w)); wr[k] = (float)heard.real(); wi[k] = (float)-heard.imag(); in[k] = (float)drive; dmp[k] = (float)damper; }
+    void set(int i, double fs, double f, double loss, cplx heard, double drive, double damper = 0) { const double r = std::exp(-loss / fs), o = 2 * PI * f / fs; const size_t k = (size_t)i; c[k] = c0[k] = (float)(r * std::cos(o)); s[k] = s0[k] = (float)(r * std::sin(o)); w[k] = (float)o; wr[k] = (float)heard.real(); wi[k] = (float)-heard.imag(); in[k] = (float)drive; dmp[k] = (float)damper; }
+    // the whole bank higher or lower while it rings: by = new pitch / old pitch - 1. What would leave the hearing range falls silent
+    void bend(float by) { if (std::fabs(by) < .13f) { const F4 q(by); for (int v = 0; v < nv; v++) { const size_t o = (size_t)v * 4; const F4 a = F4::load(&w[o]) * q, b = a * a, C = F4(1.f) - b * (F4(.5f) - b * (F4(1 / 24.f) - b * F4(1 / 720.f))), S = a * (F4(1.f) - b * (F4(1 / 6.f) - b * F4(1 / 120.f))), x = F4::load(&c0[o]), y = F4::load(&s0[o]); (x * C - y * S).store(&c[o]); (x * S + y * C).store(&s[o]); } }
+        else for (size_t k = 0; k < c.size(); k++) { const float a = w[k] * by, g = w[k] + a > 2.9f ? .9f : 1.f, C = std::cos(a) * g, S = std::sin(a) * g; c[k] = c0[k] * C - s0[k] * S; s[k] = c0[k] * S + s0[k] * C; } }
     void clear() { std::fill(re.begin(), re.end(), 0.f); std::fill(im.begin(), im.end(), 0.f); }
     void fade(float g) { for (auto &x : re) x *= g; for (auto &x : im) x *= g; }
     // drive (or null) in, the sum of all modes added to out. damp 0..1: how firmly the damper lies on it

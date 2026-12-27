@@ -3,4 +3,3 @@
 *.f32
 build/
 __pycache__/
-tools/design/art/

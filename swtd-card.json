@@ -1,0 +1,13 @@
+{
+  "swtdCard": 1,
+  "plugin": "ENGELBERT",
+  "shelf": "INSTR",
+  "kind": "strings",
+  "tile": { "code": "ENG", "name": "ENGELBERT", "body": "#1b1815", "accent": "#ffb454" },
+  "pitch": "mpe",
+  "tip": {
+    "roles": ["pluck"],
+    "genres": ["weird"],
+    "text": "ENGELBERT is a harp. Switch WHITE KEYS on and slide over the white keys: every glissando is in your scale."
+  }
+}
