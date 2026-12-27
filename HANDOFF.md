@@ -2,11 +2,12 @@
 
 ## State (27.12.2026)
 - Sound: listening example 2 went through without objections, INIT is that sound. Panel draft approved ("perfekt"), then only asked for a sharper angel: done (`tools/design/larger.py`, `tidy.py`).
-- The plugin is built, first test version for Windows is out as a PR (labels `test`, `hold`). Waiting for the owner's verdict on playing it.
+- The plugin is built, first test version for Windows is out as a PR (labels `test`, `hold`). Test 2 has the new hands, waiting for his okay.
+- Verdict on test 1: the sound is approved ("klingt perfekt"). Only the hands looked bad: done anew for test 2 (`tools/design/hands.py`, `hands2.py`).
 - Not released, nothing on the homepage yet.
 
 ## Decisions
-- The owner's own picture is the panel, not rebuilt. He first sent a larger, newly drawn version and took it back: the FIRST picture counts. Strings dead straight, knobs left, harp and tablet right.
+- The owner's own picture is the panel, not rebuilt. He first sent a larger, newly drawn version and took it back: the FIRST picture counts. Only the two hands and the far forearm come from the second one, they are drawn better there: four fingers on the near hand, all five on the far one (his words). Strings dead straight, knobs left, harp and tablet right.
 - INIT: SCALE on, E flat major (as in the listening example and the draft), SAG LIGHT, TAPE OFF, OCTAVE 0. SAG is remembered on the computer.
 - RING: 100 = a let go string rings on like on a real harp, below that a hand returns to it (`loose()`); the sustain pedal keeps the hand away.
 - 18 strings are drawn: left F5, right C3, red = C. What lies outside swings on the string an octave nearer (`drawn()`). They can be plucked and strummed with the mouse.
@@ -19,6 +20,7 @@
 - Pictures: `tools/design/panel.py OUT.exr 200 40` (Blender, `pip install bpy`, about 15 minutes), then `tools/design/compose.py OUT.exr res/gui` (6 seconds) writes panel.jpg, lit.jpg, hand.png and `src/Keys.h`. The angel without strings: `tools/design/art/angel.jpg`.
 
 ## Learned
+- Old strings across skin: never patch by hand. An inpainting network (LaMa, `lama.py`, big-lama.pt from the Sanster/models releases, torch 2.8) closes them, the outline comes from the picture's own colours.
 - Every long resonance starts with a companion at zero, the short ones open over 1.4 ms, else the start clicks.
 - What sounded synthetic: nothing between the partials, every pluck the same inside. `tools/alive.py` measures it.
 - All Sound Off has to win over RING 100 (`Note::hush`).
