@@ -1,0 +1,5 @@
+*.npz
+*.wav
+*.f32
+build/
+__pycache__/
