@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Fixed: opening the manual behind the ? could take the DAW down <!-- no-announce -->
 
 ## 1.0
 - A harp with 82 strings, calculated while you play, set by measurements of real harps. No samples inside
