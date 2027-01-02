@@ -4,6 +4,7 @@
  * Everything at rest is one picture (tools/design/compose.py). What sounds is drawn: the strings swing as spindles of light, behind her near hand.
  * The strings can be plucked and strummed with the mouse. */
 #pragma once
+#include "../common/SwtdPicture.h"
 #include "PluginProcessor.h"
 #include "Pictures.h"
 #include "SwtdKofi.h"
@@ -143,5 +144,6 @@ private:
     std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card; double nearBefore = 0;
     double wanted() const;
     EngelbertProcessor &proc; bool ready = false;
+    swtd::SoftWindow softWindow { *this };      /* Windows: drawn in software (SwtdPicture.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(EngelbertEditor)
 };
